@@ -89,23 +89,41 @@ func (w *Watcher) Start(ctx context.Context) error {
 	w.stopFn = cancelFunc
 	wait, err := w.watchFn(ctx, w.project, w.options)
 	if err != nil {
+		/*
+			go func() {
+				logrus.Infof("watch.go:Start writing err to errCh %v", err)
+				w.errCh <- err
+			}()
+		*/
+		logrus.Infof("watch.go:Start returning err %v", err)
 		return err
 	}
 	go func() {
+		logrus.Infof("watch.go:Start waiting (for errCh input)")
 		w.errCh <- wait()
+		logrus.Infof("watch.go:Start errCh filled")
 	}()
 	return nil
 }
 
 func (w *Watcher) Stop() error {
+	logrus.Infof("watch.go:Stop")
 	mx.Lock()
+	logrus.Infof("watch.go:Stop mx locked")
 	defer mx.Unlock()
 	if w.stopFn == nil {
 		return nil
 	}
+
+	logrus.Infof("watch.go:stopFn")
 	w.stopFn()
+
+	logrus.Infof("watch.go:stopFn done")
 	w.stopFn = nil
+	logrus.Infof("watch.go:Stop channel voodoo")
 	err := <-w.errCh
+
+	logrus.Infof("watch.go:Stop returning %v", err)
 	return err
 }
 
@@ -131,6 +149,7 @@ func (s *composeService) getSyncImplementation(project *types.Project) (sync.Syn
 func (s *composeService) Watch(ctx context.Context, project *types.Project, options api.WatchOptions) error {
 	wait, err := s.watch(ctx, project, options)
 	if err != nil {
+		logrus.Infof("Watch returning error %v", err)
 		return err
 	}
 	return wait()
@@ -273,6 +292,8 @@ func (s *composeService) watch(ctx context.Context, project *types.Project, opti
 
 	err = watcher.Start()
 	if err != nil {
+		logrus.Infof("watch returning error %v", err)
+		//panic("where am I called?")
 		return nil, err
 	}
 

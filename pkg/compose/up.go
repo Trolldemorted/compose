@@ -137,18 +137,25 @@ func (s *composeService) Up(ctx context.Context, project *types.Project, options
 			isTerminated.Store(true)
 		}
 
+		// return nil //This causes the expected abort
+		logrus.Infof("######## Up looping")
 		for {
+			logrus.Infof("######## Up loop tick") // this is never printed?!
 			select {
 			case <-globalCtx.Done():
+				logrus.Infof("######## Up loop globalCtx done")
 				if watcher != nil {
+					logrus.Infof("######## stopping watcher")
 					return watcher.Stop()
 				}
 				return nil
 			case <-ctx.Done():
+				logrus.Infof("######## Up loop ctx done")
 				if first {
 					gracefulTeardown()
 				}
 			case <-signalChan:
+				logrus.Infof("######## Up loop signalChan")
 				if first {
 					_ = keyboard.Close()
 					gracefulTeardown()
@@ -170,6 +177,7 @@ func (s *composeService) Up(ctx context.Context, project *types.Project, options
 				})
 				return nil
 			case event := <-kEvents:
+				logrus.Infof("######## Up loop kEvents")
 				navigationMenu.HandleKeyEvents(globalCtx, event, project, options)
 			}
 		}
@@ -178,10 +186,13 @@ func (s *composeService) Up(ctx context.Context, project *types.Project, options
 	if options.Start.Watch && watcher != nil {
 		if err := watcher.Start(globalCtx); err != nil {
 			// cancel the global context to terminate background goroutines
+			logrus.Infof("Up cancelling due to watcher failure %v, ", err)
 			cancel()
 			_ = eg.Wait()
+			logrus.Infof("Up returning")
 			return err
 		}
+		logrus.Infof("watcher.Start() did not return errors, continuing")
 	}
 
 	monitor := newMonitor(s.apiClient(), project.Name)

@@ -55,6 +55,7 @@ type naiveNotify struct {
 }
 
 func (d *naiveNotify) Start() error {
+	logrus.Infof("Starting isWatcherRecursive=%v", d.isWatcherRecursive)
 	if len(d.notifyList) == 0 {
 		return nil
 	}
@@ -73,6 +74,7 @@ func (d *naiveNotify) Start() error {
 	}
 
 	for _, name := range pathsToWatch {
+		logrus.Infof("Watching path %s", name)
 		fi, err := os.Stat(name)
 		if err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("notify.Add(%q): %w", name, err)
@@ -87,6 +89,7 @@ func (d *naiveNotify) Start() error {
 		if fi.IsDir() {
 			err = d.watchRecursively(name)
 			if err != nil {
+				logrus.Infof("Start returning due to error %v", err)
 				return fmt.Errorf("notify.Add(%q): %w", name, err)
 			}
 		} else {
@@ -103,11 +106,14 @@ func (d *naiveNotify) Start() error {
 }
 
 func (d *naiveNotify) watchRecursively(dir string) error {
+	logrus.Infof("Watching dir %s recursively", dir)
 	if d.isWatcherRecursive {
 		err := d.add(dir)
 		if err == nil || os.IsNotExist(err) {
 			return nil
 		}
+
+		logrus.Infof("watchRecursively returning error string %v", err)
 		return fmt.Errorf("watcher.Add(%q): %w", dir, err)
 	}
 
@@ -128,8 +134,10 @@ func (d *naiveNotify) watchRecursively(dir string) error {
 		err = d.add(path)
 		if err != nil {
 			if os.IsNotExist(err) {
+				logrus.Infof("watchRecursively ignoring err %v (os.IsNotExist=true)", err)
 				return nil
 			}
+			logrus.Infof("watchRecursively returning error string %v", err)
 			return fmt.Errorf("watcher.Add(%q): %w", path, err)
 		}
 		return nil
@@ -261,7 +269,9 @@ func (d *naiveNotify) shouldSkipDir(path string) bool {
 }
 
 func (d *naiveNotify) add(path string) error {
+	logrus.Infof("add(%s)", path)
 	err := d.watcher.Add(path)
+	logrus.Infof("add(%s) watcher added err=%v", path, err)
 	if err != nil {
 		return err
 	}
